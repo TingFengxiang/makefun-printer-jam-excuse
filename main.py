@@ -1,24 +1,29 @@
-"""One-line excuse entry: the printer jammed again.
+"""Send the printer's excuse to /output/entry.txt and standard output.
 
-Writes the judged line to /output/entry.txt.
+Both destinations receive one UTF-8 line ending in a single LF.
 """
-import os
 
-GRIEVANCE = (
-    "I jammed on page 2 of your visa form because page 1 called my cyan "
-    "'low' for the ninth month, "
-)
-MOTIVE = "and I wanted you to feel a deadline panic too."
-LINE = GRIEVANCE + MOTIVE
+import sys
+from pathlib import Path
+from typing import BinaryIO
+
+JAM = "I jammed on page 2 of your visa form"
+PROVOCATION = "because page 1 called my cyan 'low' for the ninth month,"
+PAYBACK = "and I wanted you to feel a deadline panic too."
 
 
-def emit_entry() -> None:
-    """Write LINE to the judged sink and echo it."""
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as sink:
-        sink.write(LINE + "\n")
-    print(LINE)
+def build_payload() -> bytes:
+    """Assemble the excuse and encode it once for both destinations."""
+    excuse = " ".join((JAM, PROVOCATION, PAYBACK))
+    return (excuse + "\n").encode("utf-8")
+
+
+def publish(payload: bytes, destination: Path, stream: BinaryIO) -> None:
+    """Save the entry before echoing it to the supplied stream."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(payload)
+    stream.write(payload)
 
 
 if __name__ == "__main__":
-    emit_entry()
+    publish(build_payload(), Path("/output/entry.txt"), sys.stdout.buffer)
